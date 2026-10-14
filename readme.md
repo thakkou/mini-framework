@@ -35,7 +35,7 @@ The bundled **TodoMVC** app (`todomvc/`) is the reference implementation — it 
 
 ##  Building UI
 
-Everything starts with `createElement`, exported from `src/vdom.js`:
+Everything starts with `createElement`, exported from `src/vdom/index.js`:
 
 ```js
 createElement(tagName, attributes = {}, events = {}, ...children)
@@ -63,7 +63,7 @@ Calling it doesn't touch the browser at all — it just returns a plain object:
 To get a virtual tree onto the actual page, hand it to `renderElement`:
 
 ```js
-import { createElement, renderElement } from "mini-framework/src/vdom.js";
+import { createElement, renderElement } from "mini-framework/src/vdom/index.js";
 
 const root = document.getElementById("root");
 renderElement(true, root, /* one or more virtual elements */);
@@ -156,7 +156,7 @@ createElement("ul", { class: "todo-list" }, {}, ...items.map(toListItem));
 <summary>▶️ Full example — element + attributes + event + nesting, together</summary>
 
 ```js
-import { createElement, renderElement } from "mini-framework/src/vdom.js";
+import { createElement, renderElement } from "mini-framework/src/vdom/index.js";
 
 const root = document.getElementById("root");
 
@@ -224,18 +224,18 @@ import Router from "mini-framework/src/router.js";
 
 const router = Router();
 
-router.route = {
+router.addRoute({
   path: "/active",
-  handler: () => { /* full renderElement(true, ROOT_NODE, ...) redraw */ },
+  handler: () => { /* render or patch this route */ },
   component: () => { /* virtual tree describing this route, for diffing */ },
-};
+});
 
 router.init();               // renders the current route, then listens for hashchange
 router.navigate("/active");  // sets location.hash programmatically
 ```
 
 > [!IMPORTANT]
-> `route` is a **setter**, not a plain field — every assignment *registers* a route rather than overwriting a single value. Assigning the same `path` twice replaces that one entry. The special path `"*"` acts as the fallback when nothing else matches.
+> `addRoute()` registers a route. Registering the same `path` again replaces that entry. The special path `"*"` acts as the fallback when nothing else matches.
 
 ### 5️ Reconciliation — diff & patch
 
@@ -282,7 +282,7 @@ One shape ties it all together: `{ tagName, attributes, events, children }`, or 
 
 | File | Exports |
 |---|---|
-| `src/vdom.js` | `ROOT_NODE`, `createElement`, `renderElement`, `diffDOM`, `patchDOM`, `parseElement`, `routeToVDom`, `getNodeFromPath`, `createVirtualRootContainer`, `createActualNode`, `setEventListener`, `removeEventListener`, `setDomAttribute`, `removeDomAttribute` |
+| `src/vdom/index.js` | `createElement`, `renderElement`, `patchDOM`, `getRootNode` |
 | `src/router.js` | default export `Router` → `{ routes, route (setter), init(), navigate(path) }` |
 | `src/stateManager.js` | `createState` → `{ getState, setState, subscribe }` |
 

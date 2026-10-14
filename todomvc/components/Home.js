@@ -20,7 +20,7 @@ export default function Home() {
         "",
       ),
       createElement("label", { class: "toggle-all-label", for: "toggle-all" }),
-    ) : {};
+    ) : null;
 
   return [
     createElement(

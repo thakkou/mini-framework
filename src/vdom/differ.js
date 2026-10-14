@@ -152,10 +152,6 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
       ));
     }
 
-    // const max = Math.max(oldChildren.length, newChildren.length);
-    // for (let i = 0; i < max; i++) {
-    //   diffs.push(...diffDOM(oldChildren[i], newChildren[i], `${path}.children[${i}]`));
-    // }
     return diffs;
   }
 
@@ -201,5 +197,13 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
     }
   });
 
+  // A keyed list may be reordered. Rebuilding this child collection is less
+  // clever than a MOVE algorithm, but it is correct for reordering and for
+  // mixed keyed/unkeyed siblings.
+  // diffs.push({
+  //   type: "REPLACE_CHILDREN",
+  //   path,
+  //   nextValue: newChildren,
+  // });
   return diffs;
 }

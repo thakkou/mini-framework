@@ -16,12 +16,12 @@ export default function Router() {
         const matched = this.routes[currentPath];
     
         if (matched) {
-          if (await matched.guard()) return;
-          matched.main();
+          if (matched.guard && await matched.guard()) return;
+          await matched.main();
         } else {
           // fallback route: "*"
           const notFoundRoute = this.routes["*"];
-          if (notFoundRoute) notFoundRoute.main();
+          if (notFoundRoute) await notFoundRoute.main();
         }
       }
     
@@ -30,8 +30,9 @@ export default function Router() {
     },
     
     navigate(path) {
-      if (location.hash !== path) {
-        location.href = "/#" + path;
+      const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+      if (location.hash !== `#${normalizedPath}`) {
+        location.hash = normalizedPath;
         return true;
       }
       return false;

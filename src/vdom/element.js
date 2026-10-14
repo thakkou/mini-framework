@@ -22,28 +22,33 @@ export function parseElement(domEl) {
     }
 
     return {
-        // Event listeners cannot be reconstructed from the DOM
+        // Framework listeners are retained on the node by mutators.js.
         tagName: domEl.tagName.toLowerCase(),
         attributes,
-        events: {},
+        events: { ...(domEl.__mfEventListeners__ || {}) },
         children,
     };
 }
 
 export function createElement(tagName, attributes = {}, events = {}, ...children) {
+    const normalizedChildren = children
+        .flat(Infinity) // flatten all levels
+        .filter(child => child != null && child !== false)
+        .map(child => {
+            if (typeof child === "string" || typeof child === "number") {
+                return { tagName: "text", content: String(child) };
+            }
+            if (!child || typeof child !== "object" || typeof child.tagName !== "string") {
+                throw new TypeError("Children must be virtual nodes, strings, or numbers.");
+            }
+            return child;
+        });
+
     return {
         tagName,
         attributes,
         events,
-        // .flat() only flattens one level by default.
-        children: children
-            .flat()
-            .filter(child => child != null && child !== false)
-            .map(child => 
-                typeof child === "string" || typeof child === "number"
-                ? { tagName: "text", content: String(child) }
-                : child
-            )
+        children: normalizedChildren
     };
 }
 

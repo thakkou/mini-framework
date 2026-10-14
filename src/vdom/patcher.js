@@ -9,7 +9,7 @@ function getChildPath(root, target) {
   while (current && current !== root) {
     const parent = current.parentElement;
     if (!parent) return null;
-    path.unshift([...parent.children].indexOf(current));
+    path.unshift([...parent.childNodes].indexOf(current));
     current = parent;
   }
   return current === root ? "root" + path.map(i => `.children[${i}]`).join('') : null;
@@ -85,6 +85,12 @@ export default function patchDOM(router, prev = null, next = null) {
         }
         break;
       }
+
+      // case "REPLACE_CHILDREN":
+      //   if (target) {
+      //     target.replaceChildren(...diff.nextValue.map(createActualNode));
+      //   }
+      //   break;
 
       // CHILD REMOVE
       case "REMOVE":

@@ -1,11 +1,15 @@
 import { setDomAttribute, setEventListener } from "./mutators.js";
 
-export const ROOT_NODE = document.getElementById("root");
+export function getRootNode() {
+    return document.getElementById("root");
+}
 
 export function routeToVDom(router) {
     const current = location.hash.slice(1) || "/";
     const matched = router.routes[current];
-    return router.routes[matched ? current : "*"].fake();
+    const route = router.routes[matched ? current : "*"];
+    if (!route?.fake) throw new Error(`No component registered for route "${current}".`);
+    return route.fake();
 }
 
 export function getNodeFromPath(root, path) {
