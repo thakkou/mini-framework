@@ -1,10 +1,13 @@
-export default function createState(initialState) {
+
+export default function createState<T extends object>(initialState: T) {
+  type Listener = (state: T) => void;
+
   let state = initialState;
-  let listeners = [];
+  let listeners: Listener[] = [];
 
   const getState = () => state;
 
-  const setState = (newState) => {
+  const setState = (newState: Partial<T>) => {
     state = { ...state, ...newState }; // because the state is of type object
     listeners.forEach(listener => {
       try {
@@ -15,7 +18,7 @@ export default function createState(initialState) {
     });
   }
 
-  const subscribe = (func) => {
+  const subscribe = (func: Listener) => {
     listeners.push(func);
     // returned value is the unsubscribe function
     return () => {

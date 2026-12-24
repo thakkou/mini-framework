@@ -1,28 +1,34 @@
-import diffDOM from "./differ.js";
-import { parseElement } from "./element.js";
-import { setDomAttribute, setEventListener, removeDomAttribute, removeEventListener } from "./mutators.js";
-import { routeToVDom, getNodeFromPath, createActualNode } from "./utils.js";
+import type { RouterInstance } from "../router.ts";
+import diffDOM from "./differ.ts";
+import { parseElement, type VNode } from "./element.ts";
+import { setDomAttribute, setEventListener, removeDomAttribute, removeEventListener } from "./mutators.ts";
+import { routeToVDom, getNodeFromPath, createActualNode } from "./utils.ts";
 
-function getChildPath(root, target) {
-  const path = [];
-  let current = target;
+function getChildPath(root: Node, target: Node): string | null {
+  const path: number[] = [];
+  let current: Node | null = target;
   while (current && current !== root) {
-    const parent = current.parentElement;
+    const parent: HTMLElement | null = current.parentElement;
     if (!parent) return null;
-    path.unshift([...parent.childNodes].indexOf(current));
+    path.unshift([...parent.childNodes].indexOf(current as ChildNode));
     current = parent;
   }
   return current === root ? "root" + path.map(i => `.children[${i}]`).join('') : null;
 }
 
-export default function patchDOM(router, prev = null, next = null) {
+export default function patchDOM(
+  router: RouterInstance,
+  prev: Element | null = null,
+  next: VNode | null = null
+) {
   const parent = document.getElementById("root");
+  if (!parent) return;
 
   const prevTree = parseElement(prev || parent);
   const nextTree = next || routeToVDom(router);
-  const diffs = prev ?
-    diffDOM(prevTree, nextTree, getChildPath(parent, prev)) :
-    diffDOM(prevTree, nextTree);
+  const childPath = prev ? getChildPath(parent, prev) : "root";
+  if (!childPath) return;
+  const diffs = diffDOM(prevTree, nextTree, childPath);
 
   diffs.forEach((diff) => {
     const target = getNodeFromPath(parent, diff.path);
@@ -36,13 +42,13 @@ export default function patchDOM(router, prev = null, next = null) {
 
       // ATTRIBUTE ADD OR UPDATE
       case "ATTRIBUTE":
-        if (target)
+        if (target instanceof Element)
           setDomAttribute(target, diff.attribute, diff.nextValue);
         break;
 
       // ATTRIBUTE REMOVE
       case "REMOVE_ATTRIBUTE":
-        if (target)
+        if (target instanceof Element)
           removeDomAttribute(target, diff.attribute);
         break;
 
@@ -62,7 +68,7 @@ export default function patchDOM(router, prev = null, next = null) {
       case "REPLACE":
         if (target && target.parentNode) {
           const newElement = createActualNode(diff.nextValue);
-          target.parentNode.replaceChild(newElement, target);
+          if (newElement) target.parentNode.replaceChild(newElement, target);
         }
         break;
 
@@ -80,8 +86,11 @@ export default function patchDOM(router, prev = null, next = null) {
           // new node lands in the right position instead of always at
           // the end. If nothing is there yet, insertBefore(node, null)
           // behaves exactly like appendChild.
-          const referenceNode = parentNode.childNodes[index] || null;
-          parentNode.insertBefore(createActualNode(diff.nextValue), referenceNode);
+          const newNode = createActualNode(diff.nextValue);
+          if (newNode) {
+            const referenceNode = parentNode.childNodes[index] || null;
+            parentNode.insertBefore(newNode, referenceNode);
+          }
         }
         break;
       }

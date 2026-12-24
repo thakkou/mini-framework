@@ -1,4 +1,5 @@
-.vscode/
-todo
-todo/
-learn/
+/.vscode
+/node_modules
+/dist
+/learn
+package-lock.json

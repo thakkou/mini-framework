@@ -1,4 +1,24 @@
-export default function Router() {
+export interface RouteConfig {
+  path: string;
+  handler: () => void | Promise<void>;
+  component?: (() => any) | null;
+  guard?: (() => boolean | Promise<boolean>) | null;
+}
+
+export interface RouteEntry {
+  main: () => void | Promise<void>;
+  fake: (() => any) | null;
+  guard: (() => boolean | Promise<boolean>) | null;
+}
+
+export interface RouterInstance {
+  routes: Record<string, RouteEntry>;
+  addRoute(route: RouteConfig): void;
+  init(): Promise<void>;
+  navigate(path: string): boolean;
+}
+
+export default function Router(): RouterInstance {
   return {
     routes: {},
 

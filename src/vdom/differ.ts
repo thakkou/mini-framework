@@ -1,15 +1,32 @@
-import { getKey } from './utils.js';
+import type { VElementNode, VNode } from './element.ts';
+import { getKey } from './utils.ts';
 
-export default function diffDOM(prevNode, nextNode, path = "root") {
-  const diffs = [];
+export type Diff =
+  | { type: "REMOVE"; path: string; prevValue: VNode }
+  | { type: "ADD"; path: string; nextValue: VNode }
+  | { type: "REPLACE"; path: string; prevValue: VNode; nextValue: VNode }
+  | { type: "TEXT"; path: string; prevValue: string; nextValue: string }
+  | { type: "ATTRIBUTE"; path: string; attribute: string; prevValue: any; nextValue: any }
+  | { type: "REMOVE_ATTRIBUTE"; path: string; attribute: string; prevValue: any }
+  | { type: "EVENT"; path: string; eventType: string; nextValue: EventListener }
+  | { type: "REMOVE_EVENT"; path: string; eventType: string };
+
+export default function diffDOM(
+  prevNode: VNode | undefined,
+  nextNode: VNode | undefined,
+  path = "root"
+): Diff[] {
+  const diffs: Diff[] = [];
 
   // NODE REMOVED
   if (!nextNode) {
-    diffs.push({
-      type: "REMOVE",
-      path,
-      prevValue: prevNode,
-    });
+    if (prevNode) {
+      diffs.push({
+        type: "REMOVE",
+        path,
+        prevValue: prevNode,
+      });
+    }
     return diffs;
   }
 
@@ -35,7 +52,7 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
   }
 
   // TEXT NODE COMPARISON
-  if (prevNode.tagName === "text") {
+  if (prevNode.tagName === "text" && "content" in prevNode && "content" in nextNode) {
     if (prevNode.content !== nextNode.content) {
       diffs.push({
         type: "TEXT",
@@ -47,9 +64,12 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
     return diffs;
   }
 
+  const prevEl = prevNode as VElementNode;
+  const nextEl = nextNode as VElementNode;
+
   // ATTRIBUTES EXTRACTION
-  const oldAttrs = prevNode.attributes || {};
-  const newAttrs = nextNode.attributes || {};
+  const oldAttrs = prevEl.attributes || {};
+  const newAttrs = nextEl.attributes || {};
 
   // ATTRIBUTES ADDED OR CHANGED
   for (const key in newAttrs) {
@@ -89,8 +109,8 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
   }
 
   // EVENTS EXTRACTION
-  const oldEvents = prevNode.events || {};
-  const newEvents = nextNode.events || {};
+  const oldEvents = prevEl.events || {};
+  const newEvents = nextEl.events || {};
 
   // EVENTS ADDED OR CHANGED
   for (const eventType in newEvents) {
@@ -116,8 +136,8 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
   }
 
   // CHILDREN EXTRACTION
-  const oldChildren = prevNode.children || [];
-  const newChildren = nextNode.children || [];
+  const oldChildren = prevEl.children || [];
+  const newChildren = nextEl.children || [];
 
   // CHECK IF KEYED ELEMENTS
   const isKeyed =
@@ -156,7 +176,7 @@ export default function diffDOM(prevNode, nextNode, path = "root") {
   }
 
   // Index old keyed children by key, so new children can find their match.
-  const oldByKey = new Map();
+  const oldByKey = new Map<string, { child: VNode; index: number }>();
   oldChildren.forEach((child, index) => {
     const key = getKey(child);
     if (key !== undefined) oldByKey.set(key, { child, index });
